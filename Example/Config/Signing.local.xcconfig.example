@@ -1,0 +1,4 @@
+// Copy to Signing.local.xcconfig (ignored by git) and fill in.
+// Your Team ID: Xcode > Settings > Accounts > select your Apple Account > Team.
+// A free "Personal Team" works for installing on your own iPhone.
+DEVELOPMENT_TEAM = ABCDE12345

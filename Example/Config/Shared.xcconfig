@@ -1,0 +1,6 @@
+// Settings for every build of this app. The signing team goes in
+// Signing.local.xcconfig, which is not committed: copy Signing.local.xcconfig.example.
+
+CODE_SIGN_STYLE = Automatic
+
+#include? "Signing.local.xcconfig"

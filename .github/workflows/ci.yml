@@ -1,0 +1,51 @@
+# Tests the Swift package and builds the example app.
+# macOS runner because the package uses SwiftUI and WebKit (Xcode toolchain);
+# the package also declares .macOS(.v13), so swift test runs it natively.
+name: CI
+
+# A docs-only change doesn't need a macOS runner. A newer run on the same branch
+# cancels the older one.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'Package.swift'
+      - 'Sources/**'
+      - 'Tests/**'
+      - 'Example/**'
+      - 'scripts/**'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Test
+        run: swift test
+
+      - name: Build the example app
+        working-directory: Example
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -quiet -project ExampleApp.xcodeproj -scheme ExampleApp \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO build

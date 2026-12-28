@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "branding": {
+    "displayName": "Example",
+    "primaryColor": "#1F6F8B",
+    "backgroundColor": "#F4F7F8",
+    "foregroundColor": "#1C2B33",
+    "dark": {
+      "primaryColor": "#8CD3E8",
+      "backgroundColor": "#10202A",
+      "foregroundColor": "#E6F0F3"
+    },
+    "logoImage": "BrandLogo",
+    "appearance": "system"
+  },
+  "start": {
+    "plugin": "website",
+    "settings": {
+      "url": "https://example.com/",
+      "allowedHosts": [
+        "example.com",
+        "www.example.com"
+      ],
+      "persistWebsiteData": true,
+      "pullToRefresh": true
+    }
+  }
+}
