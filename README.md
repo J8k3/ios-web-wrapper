@@ -181,4 +181,4 @@ Plan for something the site can't do in a browser. SECURITY.md has a release che
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+Copyright 2026 Jacob Marks. Licensed under the Apache License 2.0; see [LICENSE](LICENSE).
