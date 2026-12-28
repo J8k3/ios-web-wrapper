@@ -47,10 +47,15 @@ Keep each app in its own repo, next to a checkout of this one.
 2. In `project.yml`, change `name`, the target name and `PRODUCT_NAME` (all three must
    match), the display name and the bundle ID. A bundle ID can't be changed on an app
    record after its first upload.
-3. In `project.yml`, point the `MarksjacWebShell` package at your checkout of this repo,
-   for example `path: ../ios-web-wrapper`. To pin a version instead, use
-   `url: https://github.com/J8k3/ios-web-wrapper` with `revision: <commit>`. You still
-   need a checkout for the scripts.
+3. In `project.yml`, replace the `MarksjacWebShell` package's `path` with a released version:
+   ```yaml
+   packages:
+     MarksjacWebShell:
+       url: https://github.com/J8k3/ios-web-wrapper
+       exactVersion: 0.1.0
+   ```
+   The scripts aren't part of the package, so keep the checkout for those, on the same
+   version.
 4. Edit `Resources/shell.json`.
 5. Edit `Artwork/*.svg` and render them. The icon must be 1024 x 1024 with no
    transparency, which `opaque` takes care of:
@@ -153,6 +158,10 @@ Register it in your `App` with `ShellRootView(plugins: [HelloPlugin.self])` and 
 - `KeychainTokenStore` and `TokenInput`: storing and checking a credential.
 - `shellTheme` in the SwiftUI environment: the app's colors and logo.
 
+To use the library in a package of your own, add
+`.package(url: "https://github.com/J8k3/ios-web-wrapper", exact: "0.1.0")` and the product
+`.product(name: "MarksjacWebShell", package: "ios-web-wrapper")`.
+
 There is deliberately no JavaScript-to-native bridge. Read SECURITY.md before adding one.
 
 ## Publish
@@ -173,6 +182,13 @@ the version is `MARKETING_VERSION` in `project.yml`.
 
 Apple can reject an app that is only a repackaged website (App Review guideline 4.2).
 Plan for something the site can't do in a browser. SECURITY.md has a release checklist.
+
+## Versions
+
+Releases are Git tags, listed under
+[Releases](https://github.com/J8k3/ios-web-wrapper/releases). Before 1.0, a new minor version
+(0.2.0) may change the public API, the scripts or the `shell.json` format; a patch version
+(0.1.1) won't.
 
 ## Test
 

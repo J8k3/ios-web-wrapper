@@ -36,4 +36,6 @@ no real app: each app lives in its own repo and depends on this one. README.md c
 
 ## Releases
 
-Nothing is released. Tag and publish only when the owner says so.
+A release is a signed Git tag (`0.1.0`, no `v`) on a `main` commit with green CI, plus a GitHub
+release with notes and no attached files. Update the version in README.md first. Before 1.0, a
+breaking change needs a new minor version. Tag and publish only when the owner says so.
