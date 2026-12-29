@@ -4,7 +4,8 @@
 #   <path to this repo>/scripts/with-secrets.sh <command...>
 #
 # Run it from the app's folder. Reads ./build-secrets, fetches each value from AWS
-# SSM Parameter Store (in SECRETS_REGION, default us-east-1), and passes them in a private temporary xcconfig that is deleted afterwards.
+# SSM Parameter Store (in SECRETS_REGION, default us-east-1), and passes them in a
+# private temporary xcconfig that is deleted afterwards.
 # An app without a build-secrets file just runs the command.
 set -euo pipefail
 [ $# -ge 1 ] || { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
