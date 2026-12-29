@@ -33,7 +33,7 @@ settings:
 
 packages:
   MarksjacWebShell:
-    # In your own repo, replace the path with the package's git URL and a version or revision.
+    # In your own repo, replace the path with a released version (see README.md).
     path: ..
 
 targets:

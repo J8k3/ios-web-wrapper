@@ -55,6 +55,18 @@ if ! result=$(swift run --quiet --package-path "$shell" --scratch-path "$scratch
   problem "shell.json: $result"
 fi
 
+# The scripts come from this checkout, but the library comes from the version the app is
+# locked to. Say so when those differ; an app that uses a local path has nothing to compare.
+pin=$(sed -nE '/^  MarksjacWebShell:/,/^  [^ ]/s/^    (revision|exactVersion): *//p' project.yml | tr -d "\"'" | head -1)
+if [ -n "$pin" ]; then
+  wanted=$(git -C "$shell" rev-parse --quiet --verify "$pin^{commit}" 2>/dev/null || true)
+  if [ -z "$wanted" ]; then
+    echo "  ! The app is locked to framework $pin, which $shell doesn't have. Run git fetch --tags there."
+  elif [ "$wanted" != "$(git -C "$shell" rev-parse HEAD)" ]; then
+    echo "  ! The app is locked to framework $pin, but these scripts are from $(git -C "$shell" describe --tags --always). To match: git -C $shell switch --detach $pin"
+  fi
+fi
+
 if [ "$problems" -gt 0 ]; then
   echo "$problems problem(s) to fix before publishing $app."
   case "$mode" in --unsigned|--archive|--testflight) ;; *) exit 1 ;; esac
