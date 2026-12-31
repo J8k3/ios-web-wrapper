@@ -186,3 +186,63 @@ private func configData(start: String, branding: String = validBranding, schema:
         #expect(TrustPolicy.displayFingerprint("abcd12") == "AB:CD:12")
     }
 }
+
+@Suite struct LinksTests {
+    private func branding(_ extra: String) throws -> Branding {
+        try JSONDecoder().decode(Branding.self, from: Data((validBranding.dropLast() + extra + "}").utf8))
+    }
+
+    @Test func showsOnlyTheLinksThatAreSet() throws {
+        #expect(LinksBar.items(for: try branding("")).isEmpty)
+        #expect(LinksBar.items(for: try branding(##","supportURL":"https://example.com/help""##)).map(\.title) == ["Support"])
+        let both = LinksBar.items(for: try branding(##","supportURL":"https://example.com/help","privacyPolicyURL":"https://example.com/privacy""##))
+        #expect(both.map(\.title) == ["Privacy policy", "Support"])
+        #expect(both.map(\.url.path) == ["/privacy", "/help"])
+    }
+}
+
+@MainActor @Suite struct ConnectionTests {
+    private func failure(_ code: Int) -> WebLoadFailure? {
+        WebLoadFailure(error: NSError(domain: NSURLErrorDomain, code: code))
+    }
+
+    @Test func sortsFailures() {
+        #expect(failure(NSURLErrorNotConnectedToInternet)?.kind == .offline)
+        #expect(failure(NSURLErrorNotConnectedToInternet)?.message.contains("needs an internet connection") == true)
+        #expect(failure(NSURLErrorTimedOut)?.kind == .unreachable)
+        #expect(failure(NSURLErrorServerCertificateUntrusted)?.kind == .certificate)
+        #expect(failure(NSURLErrorBadServerResponse)?.kind == .other)
+        #expect(failure(NSURLErrorCancelled) == nil)
+        #expect(WebLoadFailure(error: NSError(domain: "WebKitErrorDomain", code: 102)) == nil)
+    }
+
+    @Test func reportsOnlyAReturnOfTheConnection() {
+        var count = 0
+        let monitor = ConnectionMonitor { count += 1 }
+        monitor.update(isOnline: false)
+        #expect(count == 0)
+        monitor.update(isOnline: true)
+        monitor.update(isOnline: true)
+        #expect(count == 1)
+    }
+
+    @Test func retriesOnlyConnectionProblems() {
+        let controller = WebViewController()
+        controller.failure = WebLoadFailure(message: "", kind: .certificate)
+        controller.retryAfterConnectionProblem()
+        #expect(controller.failure != nil)
+        controller.failure = WebLoadFailure(message: "", kind: .offline)
+        controller.retryAfterConnectionProblem()
+        #expect(controller.failure == nil)
+    }
+
+    @Test func failureStaysWhenThereIsNoPageBehindIt() {
+        let controller = WebViewController()
+        controller.failure = WebLoadFailure(message: "", kind: .offline)
+        controller.dismissFailure()
+        #expect(controller.failure != nil)
+        controller.hasPage = true
+        controller.dismissFailure()
+        #expect(controller.failure == nil)
+    }
+}

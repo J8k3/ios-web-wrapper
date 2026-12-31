@@ -44,7 +44,8 @@ If web pages ever call native code, the bridge must:
 - [ ] Guideline 4.2 (minimum functionality): the app does something the website can't do in
       a browser.
 - [ ] Guideline 4.3 (spam): many near-identical apps from one account can be rejected.
-- [ ] Privacy policy URL and support URL, in `shell.json` and App Store Connect.
+- [ ] Privacy policy URL and support URL, in `shell.json` (shown in the app) and App Store Connect.
+- [ ] Opened in airplane mode: it says the internet is required, and loads when the connection returns.
 - [ ] Privacy label: the shell collects nothing, but the label must also cover what the
       **website** collects (analytics, accounts).
 - [ ] Export compliance: `ITSAppUsesNonExemptEncryption = false` is set, which is meant for

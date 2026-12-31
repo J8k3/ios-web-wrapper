@@ -2,7 +2,7 @@
 
 Turn a website into a branded iOS app without giving the page the run of the phone.
 You supply a `shell.json`, an icon and three colors. The shell supplies a locked-down
-`WKWebView`, a launch screen that carries into the first page, a retry screen, dark
+`WKWebView`, a launch screen that carries into the first page, a no-connection screen, dark
 mode, a cover for the app switcher, and a script that takes the app to TestFlight.
 
 When a website alone isn't enough, write the native part as a plugin in your own repo.
@@ -82,7 +82,7 @@ Keep each app in its own repo, next to a checkout of this one.
     },
     "logoImage": "BrandLogo",        // asset catalog image name
     "appearance": "system",          // system | light | dark
-    "privacyPolicyURL": "https://...",  // https only; the App Store requires one
+    "privacyPolicyURL": "https://...",  // https only; the App Store requires both
     "supportURL": "https://..."
   },
   "start": {
@@ -102,6 +102,13 @@ subdomains, but not `example.com` itself.
 
 The file is bundled with the app on purpose. It decides which hosts the app trusts, so
 your code signature has to cover it, and the shell never downloads it.
+
+`privacyPolicyURL` and `supportURL` appear as links in a strip below the app's content, on every
+screen, and open in the browser. Leave both out and there is no strip. The App Store wants the
+privacy policy inside the app and both addresses in App Store Connect.
+
+The app needs a connection. Without one it says so, and loads by itself when the connection
+returns. If a refresh fails, the person can go back to the page they had.
 
 Web storage belongs to the site's address. If you change `url` to another host, or
 someone deletes the app, whatever the site kept there is gone.

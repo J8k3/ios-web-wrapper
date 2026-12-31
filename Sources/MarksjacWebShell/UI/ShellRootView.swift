@@ -35,7 +35,11 @@ public struct ShellRootView: View {
     public var body: some View {
         switch content {
         case .success(let (theme, view)):
-            view
+            let links = LinksBar.items(for: theme.branding)
+            VStack(spacing: 0) {
+                view
+                if !links.isEmpty { LinksBar(items: links, theme: theme) }
+            }
                 .environment(\.shellTheme, theme)
                 .tint(theme.primary)
                 .preferredColorScheme(theme.colorScheme)
