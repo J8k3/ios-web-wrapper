@@ -33,7 +33,7 @@ public enum WebsitePlugin: ShellPlugin {
             [try access.cookie(value: Bundle.main.object(forInfoDictionaryKey: access.valueInfoKey) as? String, for: settings.url)]
         } ?? []
         let configuration = WebContentConfiguration(
-            initialRequest: URLRequest(url: settings.url),
+            initialRequest: URLRequest(url: settings.url, timeoutInterval: 20),
             policy: policy,
             cookies: cookies,
             persistsWebsiteData: settings.persistWebsiteData ?? true,

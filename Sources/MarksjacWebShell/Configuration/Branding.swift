@@ -24,10 +24,10 @@ public struct Branding: Codable, Equatable {
     public let foregroundColor: String
     /// Without these, the colors above are used in dark mode too.
     public let dark: DarkColors?
-    /// Name of an image in the app's asset catalog, shown on the privacy cover and About screen.
+    /// Name of an image in the app's asset catalog, shown on the privacy cover.
     public let logoImage: String?
     public let appearance: Appearance?
-    /// Shown on the About screen. App Store review requires a privacy policy URL.
+    /// Shown as links below the app's content. The App Store requires a privacy policy inside the app.
     public let privacyPolicyURL: URL?
     public let supportURL: URL?
 

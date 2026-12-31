@@ -29,8 +29,48 @@ public struct WebContentConfiguration {
 }
 
 public struct WebLoadFailure: Equatable {
+    public enum Kind: Equatable {
+        /// The device has no connection.
+        case offline
+        /// The device may be online, but the server didn't answer.
+        case unreachable
+        case certificate
+        case other
+    }
+
     public let message: String
-    public let isCertificateProblem: Bool
+    public let kind: Kind
+    public var isCertificateProblem: Bool { kind == .certificate }
+    /// Worth trying again by itself once the connection changes.
+    public var isConnectionProblem: Bool { kind == .offline || kind == .unreachable }
+
+    init(message: String, kind: Kind) {
+        self.message = message
+        self.kind = kind
+    }
+
+    /// Nil when nothing went wrong: a load that was cancelled or blocked on purpose.
+    init?(error: Error) {
+        let error = error as NSError
+        if error.domain == "WebKitErrorDomain" && error.code == 102 { return nil }
+        guard error.domain == NSURLErrorDomain else {
+            self.init(message: error.localizedDescription, kind: .other)
+            return
+        }
+        switch error.code {
+        case NSURLErrorCancelled:
+            return nil
+        case NSURLErrorNotConnectedToInternet, NSURLErrorDataNotAllowed, NSURLErrorInternationalRoamingOff:
+            self.init(message: "This app needs an internet connection. Connect to Wi-Fi or cellular data, and it will open by itself.", kind: .offline)
+        case NSURLErrorTimedOut, NSURLErrorCannotFindHost, NSURLErrorCannotConnectToHost, NSURLErrorNetworkConnectionLost, NSURLErrorDNSLookupFailed:
+            self.init(message: "This app needs an internet connection. Yours may be weak, or the service may be down. Try again in a moment.", kind: .unreachable)
+        case NSURLErrorServerCertificateUntrusted, NSURLErrorServerCertificateHasBadDate, NSURLErrorServerCertificateHasUnknownRoot,
+             NSURLErrorServerCertificateNotYetValid, NSURLErrorSecureConnectionFailed:
+            self.init(message: error.localizedDescription, kind: .certificate)
+        default:
+            self.init(message: error.localizedDescription, kind: .other)
+        }
+    }
 }
 
 /// A JavaScript alert/confirm/prompt waiting for the person to answer.
@@ -59,12 +99,27 @@ public final class WebViewController: ObservableObject {
     @Published public internal(set) var hasLoaded = false
     @Published public internal(set) var failure: WebLoadFailure?
     @Published public var dialog: WebDialog?
+    /// True while the web view holds a page that a failure screen may be covering.
+    @Published var hasPage = false
 
     weak var webView: WKWebView?
     var initialRequest: URLRequest?
     var openExternally: (URL) -> Void = { _ in }
+    private var connection: ConnectionMonitor?
 
-    public init() {}
+    public init() {
+        connection = ConnectionMonitor { [weak self] in self?.retryAfterConnectionProblem() }
+    }
+
+    /// Loads again if the last attempt failed for lack of a connection.
+    func retryAfterConnectionProblem() {
+        if failure?.isConnectionProblem == true { reload() }
+    }
+
+    /// Goes back to the page the failure screen is covering.
+    func dismissFailure() {
+        if hasPage { failure = nil }
+    }
 
     public func reload() {
         failure = nil
@@ -243,8 +298,7 @@ public final class WebCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate 
         // The site checks for this app's cookie and turned it down: explain, rather than show its blank error page.
         if !configuration.cookies.isEmpty, navigationResponse.isForMainFrame,
            let status = (navigationResponse.response as? HTTPURLResponse)?.statusCode, status == 401 || status == 403 {
-            controller.failure = WebLoadFailure(message: "This version of the app can't open its content. Check for an app update, then try again.",
-                                                isCertificateProblem: false)
+            controller.failure = WebLoadFailure(message: "This version of the app can't open its content. Check for an app update, then try again.", kind: .other)
             endRefreshing()
             decisionHandler(.cancel)
             return
@@ -259,7 +313,7 @@ public final class WebCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate 
         if outcome.rejectedForPinMismatch {
             controller.failure = WebLoadFailure(
                 message: "This server presented a different security certificate than the one this app trusts. It may not be the server you think it is.",
-                isCertificateProblem: true)
+                kind: .certificate)
         }
         completionHandler(outcome.disposition, outcome.credential)
     }
@@ -267,6 +321,7 @@ public final class WebCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate 
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         controller.failure = nil
         controller.hasLoaded = true
+        controller.hasPage = true
         endRefreshing()
     }
 
@@ -279,21 +334,14 @@ public final class WebCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate 
     }
 
     public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        controller.hasPage = false
         webView.reload()
     }
 
     private func handle(_ error: Error) {
         endRefreshing()
-        let nsError = error as NSError
-        // Cancelled loads and policy cancellations are not failures.
-        if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled { return }
-        if nsError.domain == "WebKitErrorDomain" && nsError.code == 102 { return }
         if controller.failure?.isCertificateProblem == true { return }
-        let certificateCodes: Set<Int> = [NSURLErrorServerCertificateUntrusted, NSURLErrorServerCertificateHasBadDate,
-                                          NSURLErrorServerCertificateHasUnknownRoot, NSURLErrorServerCertificateNotYetValid,
-                                          NSURLErrorSecureConnectionFailed]
-        let isCertificate = nsError.domain == NSURLErrorDomain && certificateCodes.contains(nsError.code)
-        controller.failure = WebLoadFailure(message: nsError.localizedDescription, isCertificateProblem: isCertificate)
+        if let failure = WebLoadFailure(error: error) { controller.failure = failure }
     }
 
     // MARK: Windows and dialogs
